@@ -1,7 +1,9 @@
 package com.hms.security;
 
+import java.util.Arrays;
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -22,8 +24,15 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 public class SecurityConfig {
 
     private final CustomUserDetailsService customUserDetailsService;
+
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
+    // =====================================================
+    // CORS ALLOWED ORIGINS
+    // =====================================================
+
+    @Value("${app.cors.allowed-origins:http://localhost:3000}")
+    private String allowedOrigins;
 
     // =====================================================
     // CONSTRUCTOR
@@ -33,13 +42,10 @@ public class SecurityConfig {
             CustomUserDetailsService customUserDetailsService,
             JwtAuthenticationFilter jwtAuthenticationFilter) {
 
-        this.customUserDetailsService =
-                customUserDetailsService;
+        this.customUserDetailsService = customUserDetailsService;
 
-        this.jwtAuthenticationFilter =
-                jwtAuthenticationFilter;
+        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
     }
-
 
     // =====================================================
     // PASSWORD ENCODER
@@ -50,7 +56,6 @@ public class SecurityConfig {
 
         return new BCryptPasswordEncoder();
     }
-
 
     // =====================================================
     // AUTHENTICATION PROVIDER
@@ -64,13 +69,10 @@ public class SecurityConfig {
                         customUserDetailsService
                 );
 
-        provider.setPasswordEncoder(
-                passwordEncoder()
-        );
+        provider.setPasswordEncoder(passwordEncoder());
 
         return provider;
     }
-
 
     // =====================================================
     // AUTHENTICATION MANAGER
@@ -84,7 +86,6 @@ public class SecurityConfig {
         return configuration.getAuthenticationManager();
     }
 
-
     // =====================================================
     // CORS CONFIGURATION
     // =====================================================
@@ -92,24 +93,19 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
 
-        CorsConfiguration configuration =
-                new CorsConfiguration();
+        CorsConfiguration configuration = new CorsConfiguration();
 
-
-        // -------------------------------------------------
-        // React frontend
-        // -------------------------------------------------
+        // React frontend origins
+        // Supports multiple comma-separated URLs
 
         configuration.setAllowedOrigins(
-                List.of(
-                        "http://localhost:3000"
-                )
+                Arrays.stream(allowedOrigins.split(","))
+                        .map(String::trim)
+                        .filter(origin -> !origin.isEmpty())
+                        .toList()
         );
 
-
-        // -------------------------------------------------
         // HTTP methods
-        // -------------------------------------------------
 
         configuration.setAllowedMethods(
                 List.of(
@@ -122,39 +118,23 @@ public class SecurityConfig {
                 )
         );
 
-
-        // -------------------------------------------------
         // Request headers
-        // -------------------------------------------------
 
         configuration.setAllowedHeaders(
                 List.of("*")
         );
 
+        // Allow credentials
 
-        // -------------------------------------------------
-        // Credentials
-        // -------------------------------------------------
+        configuration.setAllowCredentials(true);
 
-        configuration.setAllowCredentials(
-                true
-        );
-
-
-        // -------------------------------------------------
         // Exposed headers
-        // -------------------------------------------------
 
         configuration.setExposedHeaders(
-                List.of(
-                        "Authorization"
-                )
+                List.of("Authorization")
         );
 
-
-        // -------------------------------------------------
-        // Register CORS
-        // -------------------------------------------------
+        // Register CORS configuration
 
         UrlBasedCorsConfigurationSource source =
                 new UrlBasedCorsConfigurationSource();
@@ -167,7 +147,6 @@ public class SecurityConfig {
         return source;
     }
 
-
     // =====================================================
     // SECURITY FILTER CHAIN
     // =====================================================
@@ -179,7 +158,6 @@ public class SecurityConfig {
 
         http
 
-
             // =================================================
             // CORS
             // =================================================
@@ -190,7 +168,6 @@ public class SecurityConfig {
                     )
             )
 
-
             // =================================================
             // CSRF
             // =================================================
@@ -198,7 +175,6 @@ public class SecurityConfig {
             .csrf(csrf ->
                     csrf.disable()
             )
-
 
             // =================================================
             // SESSION MANAGEMENT
@@ -210,26 +186,20 @@ public class SecurityConfig {
                     )
             )
 
-
             // =================================================
             // AUTHORIZATION
             // =================================================
 
             .authorizeHttpRequests(auth -> auth
 
-                    // ==========================================
                     // CORS PREFLIGHT
-                    // ==========================================
 
                     .requestMatchers(
                             HttpMethod.OPTIONS,
                             "/**"
                     ).permitAll()
 
-
-                    // ==========================================
                     // PUBLIC AUTH APIs
-                    // ==========================================
 
                     .requestMatchers(
                             HttpMethod.POST,
@@ -240,51 +210,34 @@ public class SecurityConfig {
                             "/api/auth/reset-password"
                     ).permitAll()
 
-
-                    // ==========================================
                     // ADMIN
-                    // ==========================================
 
                     .requestMatchers(
                             "/api/admin/**"
                     ).hasRole("ADMIN")
 
-
-                    // ==========================================
                     // DOCTOR REPORTS
-                    // ==========================================
 
                     .requestMatchers(
                             "/api/doctor/reports/**"
                     ).hasRole("DOCTOR")
 
-
-                    // ==========================================
                     // DOCTOR
-                    // ==========================================
 
                     .requestMatchers(
                             "/api/doctor/**"
                     ).hasRole("DOCTOR")
 
-
-                    // ==========================================
                     // PATIENT
-                    // ==========================================
 
                     .requestMatchers(
                             "/api/patient/**"
                     ).hasRole("PATIENT")
 
-
-                    // ==========================================
                     // EVERYTHING ELSE
-                    // ==========================================
 
-                    .anyRequest()
-                    .authenticated()
+                    .anyRequest().authenticated()
             )
-
 
             // =================================================
             // AUTHENTICATION PROVIDER
@@ -294,7 +247,6 @@ public class SecurityConfig {
                     authenticationProvider()
             )
 
-
             // =================================================
             // JWT FILTER
             // =================================================
@@ -303,7 +255,6 @@ public class SecurityConfig {
                     jwtAuthenticationFilter,
                     UsernamePasswordAuthenticationFilter.class
             );
-
 
         return http.build();
     }
