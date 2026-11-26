@@ -31,7 +31,7 @@ public class SecurityConfig {
     // CORS ALLOWED ORIGINS
     // =====================================================
 
-    @Value("${app.cors.allowed-origins:http://localhost:3000}")
+    @Value("${app.cors.allowed-origins:http://localhost:3000,https://mv-hospital.vercel.app}")
     private String allowedOrigins;
 
     // =====================================================
@@ -95,8 +95,7 @@ public class SecurityConfig {
 
         CorsConfiguration configuration = new CorsConfiguration();
 
-        // React frontend origins
-        // Supports multiple comma-separated URLs
+        // Local and production React frontend origins
 
         configuration.setAllowedOrigins(
                 Arrays.stream(allowedOrigins.split(","))
@@ -124,7 +123,7 @@ public class SecurityConfig {
                 List.of("*")
         );
 
-        // Allow credentials
+        // Credentials
 
         configuration.setAllowCredentials(true);
 
@@ -158,9 +157,7 @@ public class SecurityConfig {
 
         http
 
-            // =================================================
             // CORS
-            // =================================================
 
             .cors(cors ->
                     cors.configurationSource(
@@ -168,17 +165,13 @@ public class SecurityConfig {
                     )
             )
 
-            // =================================================
             // CSRF
-            // =================================================
 
             .csrf(csrf ->
                     csrf.disable()
             )
 
-            // =================================================
             // SESSION MANAGEMENT
-            // =================================================
 
             .sessionManagement(session ->
                     session.sessionCreationPolicy(
@@ -186,9 +179,7 @@ public class SecurityConfig {
                     )
             )
 
-            // =================================================
             // AUTHORIZATION
-            // =================================================
 
             .authorizeHttpRequests(auth -> auth
 
@@ -239,17 +230,13 @@ public class SecurityConfig {
                     .anyRequest().authenticated()
             )
 
-            // =================================================
             // AUTHENTICATION PROVIDER
-            // =================================================
 
             .authenticationProvider(
                     authenticationProvider()
             )
 
-            // =================================================
             // JWT FILTER
-            // =================================================
 
             .addFilterBefore(
                     jwtAuthenticationFilter,
